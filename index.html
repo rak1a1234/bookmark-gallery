@@ -113,14 +113,16 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:.92em;ov
     <div class="chips" id="kinds">
       <button class="chip" data-k="" aria-pressed="true">すべて</button>
       <button class="chip" data-k="p" aria-pressed="false">画像</button>
-      <button class="chip" data-k="v" aria-pressed="false">動画・GIF</button>
+      <button class="chip" data-k="v" aria-pressed="false">動画</button>
       <button class="chip who" id="whochip" hidden></button>
     </div>
     <select id="sort" aria-label="並び順">
       <option value="bm">ブクマ順</option>
       <option value="new">新しい投稿</option>
       <option value="old">古い投稿</option>
+      <option value="rand">ランダム</option>
     </select>
+    <button class="ib" id="shuf" aria-label="混ぜ直す" title="混ぜ直す" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
   </div>
 </header>
 
@@ -214,7 +216,7 @@ function norm(r) {
   return { id, t: idTime(id), text: String(r.full_text || ''), sn, name: String(r.name || ''), av: String(r.profile_image_url || ''), url, m };
 }
 
-let items = [], view = [], shown = 0, meta = {};
+let items = [], view = [], shown = 0, meta = {}, rk = new Map();
 const st = Object.assign({ q: '', k: '', sort: 'bm', who: '' }, (() => { try { return JSON.parse(localStorage.getItem('bg-filter')) || {}; } catch { return {}; } })());
 st.q = ''; // start each visit without a stale search
 
@@ -226,6 +228,12 @@ function apply() {
     (!q || it.text.toLowerCase().includes(q) || it.name.toLowerCase().includes(q) || it.sn.toLowerCase().includes(q)));
   if (st.sort === 'new') view.sort((a, b) => b.t - a.t);
   if (st.sort === 'old') view.sort((a, b) => a.t - b.t);
+  if (st.sort === 'rand') {
+    // one random key per post, kept until "混ぜ直す", so searching or filtering doesn't reshuffle
+    if (rk.size !== items.length) rk = new Map(items.map(it => [it.id, Math.random()]));
+    view.sort((a, b) => (rk.get(a.id) ?? 0) - (rk.get(b.id) ?? 0));
+  }
+  $('#shuf').hidden = st.sort !== 'rand';
   try { localStorage.setItem('bg-filter', JSON.stringify(st)); } catch {}
   for (const c of document.querySelectorAll('#kinds .chip[data-k]')) c.setAttribute('aria-pressed', c.dataset.k === st.k);
   $('#sort').value = st.sort;
@@ -290,6 +298,7 @@ let qt;
 $('#q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value; apply(); }, 200); });
 $('#kinds').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; if (c.id === 'whochip') st.who = ''; else st.k = c.dataset.k; apply(); scrollTo(0, 0); });
 $('#sort').onchange = e => { st.sort = e.target.value; apply(); scrollTo(0, 0); };
+$('#shuf').onclick = () => { rk.clear(); apply(); scrollTo(0, 0); };
 $('#mbtn').onclick = e => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
 document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
 $('#persist').onclick = async () => {
