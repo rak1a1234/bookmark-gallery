@@ -76,24 +76,30 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:.92em;ov
 [hidden]{display:none!important}
 /* viewer */
 #vw{position:fixed;inset:0;z-index:10;background:#0b0b0d;color:#eee;display:flex;flex-direction:column}
-#strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+/* min-height:0 + absolutely placed media: a tall image can never push the info bar off screen */
+#strip{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
 #strip::-webkit-scrollbar{display:none}
-.sl{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 52px) 0 0}
-.sl img,.sl video{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.sl img{width:auto;height:auto}
+.sl{flex:0 0 100%;scroll-snap-align:center;position:relative}
+.sl>img,.sl>video{position:absolute;left:0;top:calc(env(safe-area-inset-top) + 52px);width:100%;height:calc(100% - env(safe-area-inset-top) - 52px);object-fit:contain;display:block}
+#vw.clean{background:#000}
+#vw.clean .vbar,#vw.clean .info,#vw.clean .nav{display:none!important}
+#vw.clean .sl>img,#vw.clean .sl>video{top:0;height:100%}
 .vbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .vbar .ib:hover{background:rgba(255,255,255,.12)}
 #pos{font-size:13px;color:#bbb;font-variant-numeric:tabular-nums}
-.info{padding:12px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#141417;border-top:1px solid #26262b;max-height:45vh;overflow:auto}
-.who{display:flex;align-items:center;gap:10px}
-.who img{width:34px;height:34px;border-radius:50%;background:#333;flex:none}
-.who b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who span{color:#999;font-size:13px}
-#vtext{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#vtext.open{display:block}
-.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.acts a,.acts button{height:40px;padding:0 14px;border-radius:10px;border:1px solid #333;background:#1d1d21;color:#eee;text-decoration:none;display:inline-flex;align-items:center;font-size:14px;white-space:nowrap}
-.acts .x{background:#eee;color:#111;border-color:#eee;font-weight:700}
+.info{flex:none;padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#141417;border-top:1px solid #26262b}
+.vh{display:flex;align-items:center;gap:6px}
+.vh>img{width:26px;height:26px;border-radius:50%;background:#333;flex:none}
+.nm{flex:1;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap}
+.nm b{font-size:14px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.nm span{color:#999;font-size:12px;overflow:hidden;text-overflow:ellipsis;flex:0 1000 auto}
+.ic{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#ddd;display:grid;place-items:center;flex:none}
+.ic:hover{background:rgba(255,255,255,.1)}
+.ic svg{width:20px;height:20px}
+.x{height:32px;padding:0 12px;border-radius:16px;background:#eee;color:#111;font-weight:700;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+#vtext{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 2px;font-size:13px;line-height:1.45;color:#c8c8cc;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+#vtext.open{display:block;max-height:35vh;overflow:auto}
+#vtext:empty{display:none}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(0,0,0,.35);color:#fff;border-radius:10px;display:none}
 @media(hover:hover){.nav{display:grid;place-items:center}}
 #prev{left:8px}#next{right:8px}
@@ -162,13 +168,14 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:.92em;ov
   <button class="nav" id="prev" aria-label="前の画像">‹</button>
   <button class="nav" id="next" aria-label="次の画像">›</button>
   <div class="info">
-    <div class="who"><img id="vav" alt=""><div><b id="vname"></b><span id="vsn"></span></div></div>
-    <p id="vtext"></p>
-    <div class="acts">
+    <div class="vh">
+      <img id="vav" alt="">
+      <div class="nm"><b id="vname"></b><span id="vsn"></span></div>
+      <button class="ic" id="vwho" aria-label="この人のブクマだけ表示" title="この人のブクマだけ表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+      <a class="ic" id="vorig" href="#" rel="noopener" aria-label="原寸" title="原寸"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></a>
       <a class="x" id="vx" href="#" rel="noopener">X で開く</a>
-      <button id="vwho">この人のブクマだけ</button>
-      <a id="vorig" href="#" rel="noopener">原寸</a>
     </div>
+    <p id="vtext"></p>
   </div>
 </div>
 
@@ -336,7 +343,7 @@ function openV(i, j) {
 }
 function closeV() {
   for (const v of strip.querySelectorAll('video')) v.pause();
-  strip.innerHTML = ''; $('#vw').hidden = true; document.body.style.overflow = '';
+  strip.innerHTML = ''; $('#vw').hidden = true; $('#vw').classList.remove('clean'); document.body.style.overflow = '';
   const a = document.querySelector(`.tile[data-i="${vi}"]`); vi = -1;
   a?.scrollIntoView({ block: 'nearest' }); a?.focus({ preventScroll: true });
 }
@@ -345,7 +352,8 @@ function pos() {
   vj = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
   const m = it.m[vj] || it.m[0];
   $('#pos').textContent = `${vi + 1} / ${view.length}` + (it.m.length > 1 ? `　・　${vj + 1}/${it.m.length} 枚` : '');
-  $('#vorig').href = m.src; $('#vorig').textContent = m.k === 'p' ? '原寸' : '動画ファイル';
+  const lb = m.k === 'p' ? '原寸' : '動画ファイル';
+  $('#vorig').href = m.src; $('#vorig').title = lb; $('#vorig').setAttribute('aria-label', lb);
   strip.querySelectorAll('video').forEach((v, k) => { if (strip.children[vj]?.contains(v)) { if (v.muted) v.play().catch(() => {}); } else v.pause(); });
 }
 const go = (j, behavior = 'smooth') => strip.children[j]?.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
@@ -355,6 +363,12 @@ function step(d) {
   else if (view[vi + d]) openV(vi + d, d < 0 ? view[vi + d].m.length - 1 : 0);
 }
 let sc; strip.addEventListener('scroll', () => { clearTimeout(sc); sc = setTimeout(pos, 80); });
+// tap the picture to hide / show the bars. A video with controls keeps its taps, except to leave the clean view
+strip.addEventListener('click', e => {
+  const vw = $('#vw');
+  if (e.target.tagName === 'VIDEO' && e.target.controls && !vw.classList.contains('clean')) return;
+  vw.classList.toggle('clean');
+});
 $('#vclose').onclick = () => history.back();
 window.addEventListener('popstate', () => { if (vi >= 0) closeV(); });
 $('#vprev').onclick = () => view[vi - 1] && openV(vi - 1, 0);
